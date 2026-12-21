@@ -5,7 +5,7 @@
 # shellcheck disable=SC2015  # ok() always succeeds, so "A && ok || bad" is a true if/else here
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
-# shellcheck source=scripts/argocd-lib.sh
+# shellcheck source=/dev/null
 source scripts/argocd-lib.sh
 REPO=https://github.com/Yashini13/k8s-multitenant-platform.git
 PASS=0; FAIL=0
@@ -27,9 +27,9 @@ wait_until() { local t="$1"; shift; local end=$((SECONDS+t)); while [ $SECONDS -
 app_ok() { [ "$(kubectl -n argocd get app "$1" -o jsonpath='{.status.sync.status}/{.status.health.status}' 2>/dev/null)" = "Synced/Healthy" ]; }
 replicas_is() { [ "$(kubectl -n team-a-backend get deploy web -o jsonpath='{.spec.replicas}')" = "$1" ]; }
 gone() { ! kubectl -n team-a-backend get deploy "$1" >/dev/null 2>&1; }
-app_json() { # name, project, path, dest-ns, repo
-  jq -n --arg n "$1" --arg p "$2" --arg path "$3" --arg ns "$4" --arg r "$5" \
-   '{metadata:{name:$n,namespace:"argocd"},spec:{project:$p,source:{repoURL:$r,targetRevision:"main",path:$path},destination:{server:"https://kubernetes.default.svc",namespace:$ns}}}'
+app_json() { # name, project, path, dest-ns, repo [revision]
+  jq -n --arg n "$1" --arg p "$2" --arg path "$3" --arg ns "$4" --arg r "$5" --arg rev "${6:-main}" \
+   '{metadata:{name:$n,namespace:"argocd"},spec:{project:$p,source:{repoURL:$r,targetRevision:$rev,path:$path},destination:{server:"https://kubernetes.default.svc",namespace:$ns}}}'
 }
 expect_code() { # description, expected-code, api-output ; shows the error message on failure
   local code="${3##*$'\n'}" body="${3%$'\n'*}"
@@ -58,13 +58,13 @@ check "manual scale to 3 applied" replicas_is 3
 if wait_until 120 replicas_is 1; then ok "selfHeal reverted replicas 3 -> 1 (Git value)"; else bad "replicas not reverted"; fi
 # A Deployment created by hand is NOT tracked by Argo CD, so it is neither pruned nor reverted: prune only
 # removes resources that Argo CD manages (tracking annotation) and that disappeared from Git.
-kubectl -n team-a-backend create deploy gitops-rogue --image=nginxinc/nginx-unprivileged:1.27-alpine --replicas=0 >/dev/null
+kubectl -n team-a-backend create deploy gitops-rogue --image=nginxinc/nginx-unprivileged:1.27-alpine --replicas=0 >/dev/null 2>&1
 kubectl -n argocd annotate app app-team-a argocd.argoproj.io/refresh=hard --overwrite >/dev/null
 sleep 20
 check "hand-made (untracked) Deployment survives: Argo CD does not own it" kubectl -n team-a-backend get deploy gitops-rogue
 # Simulate "Argo CD manages it but Git no longer has it": copy the tracking annotation onto a Deployment.
 TRACK="app-team-a:apps/Deployment:team-a-backend/gitops-rogue-tracked"
-kubectl -n team-a-backend create deploy gitops-rogue-tracked --image=nginxinc/nginx-unprivileged:1.27-alpine --replicas=0 >/dev/null
+kubectl -n team-a-backend create deploy gitops-rogue-tracked --image=nginxinc/nginx-unprivileged:1.27-alpine --replicas=0 >/dev/null 2>&1
 kubectl -n team-a-backend annotate deploy gitops-rogue-tracked "argocd.argoproj.io/tracking-id=$TRACK" >/dev/null
 if wait_until 120 gone gitops-rogue-tracked; then ok "tracked-but-not-in-Git Deployment pruned"; else bad "tracked orphan was not pruned (check app-team-a)"; fi
 kubectl -n team-a-backend delete deploy gitops-rogue --ignore-not-found >/dev/null
@@ -79,7 +79,7 @@ out="$(argocd_api "$ADMIN_TOKEN" POST /api/v1/applications "$(app_json gt-dest t
 expect_code "team-a app targeting team-b-frontend is rejected" 400 "$out"
 grep -q "do not match any of the allowed destinations in project 'team-a'" <<<"$(body_of "$out")" && ok "  reason: destination not allowed in project team-a" || bad "  unexpected reason" "$(body_of "$out" | cut -c1-200)"
 
-out="$(argocd_api "$ADMIN_TOKEN" POST /api/v1/applications "$(app_json gt-repo team-a apps/team-a team-a-backend https://github.com/argoproj/argocd-example-apps.git)")"
+out="$(argocd_api "$ADMIN_TOKEN" POST /api/v1/applications "$(app_json gt-repo team-a guestbook team-a-backend https://github.com/argoproj/argocd-example-apps.git HEAD)")"
 expect_code "team-a app with a foreign repo is rejected" 400 "$out"
 grep -q "not permitted in project 'team-a'" <<<"$(body_of "$out")" && ok "  reason: repo not permitted in project team-a" || bad "  unexpected reason" "$(body_of "$out" | cut -c1-200)"
 
@@ -115,8 +115,12 @@ expect_code "bob cannot create a project" 403 "$(argocd_api "$BOB" POST /api/v1/
 expect_code "bob cannot modify project team-b" 403 "$(argocd_api "$BOB" DELETE /api/v1/projects/team-b)"
 expect_code "bob cannot read project team-a" 403 "$(argocd_api "$BOB" GET /api/v1/projects/team-a)"
 expect_code "bob cannot read the platform project" 403 "$(argocd_api "$BOB" GET /api/v1/projects/platform)"
-expect_code "bob cannot list repositories" 403 "$(argocd_api "$BOB" GET /api/v1/repositories)"
-expect_code "bob cannot list clusters" 403 "$(argocd_api "$BOB" GET /api/v1/clusters)"
+# Argo CD answers list calls with 200 + a list FILTERED by RBAC: bob must get nothing back.
+for what in repositories clusters; do
+  out="$(argocd_api "$BOB" GET "/api/v1/$what")"
+  c="$(body_of "$out" | jq '(.items // []) | length')"
+  [ "${out##*$'\n'}" = 200 ] && [ "$c" = 0 ] && ok "bob sees 0 $what (RBAC-filtered list)" || bad "bob can see $what" "$(body_of "$out" | cut -c1-150)"
+done
 expect_code "bob cannot see root (platform app)" 403 "$(argocd_api "$BOB" GET /api/v1/applications/root)"
 expect_code "alice can sync app-team-a" 200 "$(argocd_api "$ALICE" POST /api/v1/applications/app-team-a/sync '{}')"
 expect_code "alice cannot sync app-team-c" 403 "$(argocd_api "$ALICE" POST /api/v1/applications/app-team-c/sync '{}')"
