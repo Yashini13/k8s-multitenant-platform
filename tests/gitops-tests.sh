@@ -16,7 +16,7 @@ check() { # description, command...  (passes when command succeeds)
   if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi
 }
 cleanup() {
-  kubectl -n argocd delete app gt-dest gt-repo gt-clusterrole gt-netpol --ignore-not-found --wait=false >/dev/null 2>&1
+  kubectl -n argocd delete app gt-dest gt-repo gt-clusterrole gt-networkpolicy --ignore-not-found --wait=false >/dev/null 2>&1
   kubectl -n team-a-backend delete deploy gitops-rogue gitops-rogue-tracked --ignore-not-found >/dev/null 2>&1
   argocd_pf_stop
 }
