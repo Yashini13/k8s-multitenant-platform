@@ -15,14 +15,14 @@ spec:
   clusterResourceWhitelist: []        # no cluster-scoped kinds at all (Namespace, ClusterRole, ...)
   namespaceResourceWhitelist:
     - {group: apps, kind: Deployment}
-    - {kind: Service}
-    - {kind: ConfigMap}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
     - {group: batch, kind: CronJob}
     - {group: batch, kind: Job}
-    - {kind: PersistentVolumeClaim}
+    - {group: "", kind: PersistentVolumeClaim}
   namespaceResourceBlacklist:         # belt and braces: the guardrails are platform-owned
     - {group: networking.k8s.io, kind: NetworkPolicy}
-    - {kind: ResourceQuota}
-    - {kind: LimitRange}
+    - {group: "", kind: ResourceQuota}
+    - {group: "", kind: LimitRange}
     - {group: rbac.authorization.k8s.io, kind: Role}
     - {group: rbac.authorization.k8s.io, kind: RoleBinding}
