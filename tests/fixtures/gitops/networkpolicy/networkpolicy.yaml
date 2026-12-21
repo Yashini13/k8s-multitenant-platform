@@ -1,0 +1,8 @@
+# Used ONLY by tests/gitops-tests.sh: a team project must refuse NetworkPolicy (it would weaken default-deny). Never deployed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gitops-test-allow-all, namespace: team-a-backend}
+spec:
+  podSelector: {}
+  ingress: [{}]
+  policyTypes: [Ingress]

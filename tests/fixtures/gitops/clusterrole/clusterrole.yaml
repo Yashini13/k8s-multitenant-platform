@@ -1,0 +1,6 @@
+# Used ONLY by tests/gitops-tests.sh: a team project must refuse cluster-scoped kinds. Never deployed.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: gitops-test-escalation}
+rules:
+  - {apiGroups: ["*"], resources: ["*"], verbs: ["*"]}
