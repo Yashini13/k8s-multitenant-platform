@@ -10,4 +10,4 @@ jobs:
       - name: kubeconform
         run: |
           curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
-          ./kubeconform -strict -summary bootstrap rbac
+          ./kubeconform -strict -summary bootstrap rbac apps netpol

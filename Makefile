@@ -1,4 +1,4 @@
-.PHONY: cluster bootstrap users test lint clean
+.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets
 
 cluster:    ## start minikube (2 nodes, Calico)
 	./scripts/00-start-minikube.sh
@@ -15,9 +15,22 @@ users:      ## create demo users (certs + kubeconfigs in users/)
 test:       ## RBAC acceptance tests
 	./tests/rbac-tests.sh
 
+apps:       ## hardened sample workloads
+	kubectl apply -f apps/
+	for ns in team-a-backend team-b-frontend team-c-data; do kubectl -n $$ns rollout status deploy/web deploy/client --timeout=180s; done
+
+netpol:     ## default-deny + allow rules
+	kubectl apply -f netpol/
+
+test-netpol: ## network isolation tests
+	./tests/netpol-tests.sh
+
+sealed-secrets: ## install Sealed Secrets controller
+	./scripts/install-sealed-secrets.sh
+
 lint:
 	shellcheck scripts/*.sh tests/*.sh
-	kubeconform -strict -summary bootstrap rbac
+	kubeconform -strict -summary bootstrap rbac apps netpol
 
 clean:
 	minikube delete -p mt-platform

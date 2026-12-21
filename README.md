@@ -18,6 +18,8 @@ make cluster      # minikube, 2 nodes, Calico
 make bootstrap    # namespaces, quotas, RBAC
 make users        # alice(team-a) bob(team-b) carol(team-c) + kubeconfigs in users/
 make test         # RBAC acceptance tests
+make apps netpol  # sample workloads + network policies
+make test-netpol  # network isolation tests
 
 KUBECONFIG=users/alice/alice.kubeconfig kubectl get pods -n team-a-backend   # allowed
 KUBECONFIG=users/alice/alice.kubeconfig kubectl get pods -n team-b-frontend  # forbidden
@@ -29,8 +31,8 @@ KUBECONFIG=users/alice/alice.kubeconfig kubectl get pods -n team-b-frontend  # f
 - [x] Phase 1 - namespaces, quotas, LimitRanges, Pod Security Admission
 - [x] Phase 2 - user auth via CSR API, certificates, kubeconfigs
 - [x] Phase 3 - Roles, ClusterRoles, bindings, ServiceAccounts, RBAC tests
-- [ ] Phase 4 - security contexts, secrets (Sealed Secrets)
-- [ ] Phase 5 - NetworkPolicies (default deny, cross-namespace rules)
+- [x] Phase 4 - hardened workloads (`apps/`), Sealed Secrets installer
+- [x] Phase 5 - NetworkPolicies (`netpol/`, default deny, frontend->backend only)
 - [ ] Phase 6 - Kyverno: approved images, no privileged, label injection
 - [ ] Phase 7 - ArgoCD (AppProject per team)
 - [ ] Phase 8 - `Tenant` CRD + operator
