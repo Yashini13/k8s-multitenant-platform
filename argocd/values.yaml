@@ -43,4 +43,5 @@ configs:
       g, alice, role:team-a
       g, bob,   role:team-b
       g, carol, role:team-c
-      g, platform-admin, role:admin   # built-in role:admin = everything
+      # built-in role:admin = everything (no inline comments on policy lines: they become part of the role name)
+      g, platform-admin, role:admin
