@@ -16,7 +16,7 @@ test:       ## RBAC acceptance tests
 	./tests/rbac-tests.sh
 
 apps:       ## hardened sample workloads
-	kubectl apply -f apps/
+	kubectl apply -R -f apps/
 	for ns in team-a-backend team-b-frontend team-c-data; do kubectl -n $$ns rollout status deploy/web deploy/client --timeout=180s; done
 
 netpol:     ## default-deny + allow rules
