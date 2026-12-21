@@ -52,17 +52,17 @@ expect_allowed() {
 
 OK_IMG=nginxinc/nginx-unprivileged:1.27-alpine
 echo "Validating policies"
-pod_yaml "$OK_IMG" team-a-backend false                 | expect_allowed "approved image, unprivileged"
-pod_yaml busybox:1.36 team-a-backend false              | expect_denied  "unapproved image" "require-approved-images"
-pod_yaml nginxinc/nginx-unprivileged:latest team-a-backend false | expect_denied "latest tag" "disallow-latest-tag"
-pod_yaml nginxinc/nginx-unprivileged team-a-backend false        | expect_denied "no tag" "disallow-latest-tag"
-pod_yaml "$OK_IMG" team-a-backend true                  | expect_denied  "privileged container" "disallow-privileged|PodSecurity|privileged"
-dep_yaml busybox:1.36 team-a-backend                    | expect_denied  "unapproved image via Deployment" "require-approved-images"
+expect_allowed "approved image, unprivileged" < <(pod_yaml "$OK_IMG" team-a-backend false)
+expect_denied  "unapproved image" "require-approved-images" < <(pod_yaml busybox:1.36 team-a-backend false)
+expect_denied "latest tag" "disallow-latest-tag" < <(pod_yaml nginxinc/nginx-unprivileged:latest team-a-backend false)
+expect_denied "no tag" "disallow-latest-tag" < <(pod_yaml nginxinc/nginx-unprivileged team-a-backend false)
+expect_denied  "privileged container" "disallow-privileged|PodSecurity|privileged" < <(pod_yaml "$OK_IMG" team-a-backend true)
+expect_denied  "unapproved image via Deployment" "require-approved-images" < <(dep_yaml busybox:1.36 team-a-backend)
 
 if [ -f users/alice/alice.kubeconfig ]; then
   echo "As a real user (RBAC + admission together)"
-  dep_yaml busybox:1.36 team-a-backend | expect_denied "alice: unapproved image" "require-approved-images" --kubeconfig=users/alice/alice.kubeconfig
-  dep_yaml "$OK_IMG" team-a-backend    | expect_allowed "alice: approved image" --kubeconfig=users/alice/alice.kubeconfig
+  expect_denied "alice: unapproved image" "require-approved-images" --kubeconfig=users/alice/alice.kubeconfig < <(dep_yaml busybox:1.36 team-a-backend)
+  expect_allowed "alice: approved image" --kubeconfig=users/alice/alice.kubeconfig < <(dep_yaml "$OK_IMG" team-a-backend)
 fi
 
 echo "Mutating policy (label injection)"
