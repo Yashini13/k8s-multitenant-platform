@@ -1,4 +1,4 @@
-.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets kyverno policies test-policy argocd argocd-password argocd-ui test-gitops operator-image test-operator verify
+.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets kyverno policies test-policy argocd argocd-password argocd-ui test-gitops operator-image test-operator test-challenges verify
 
 cluster:    ## start minikube (2 nodes, Calico)
 	./scripts/00-start-minikube.sh
@@ -58,6 +58,12 @@ operator-image: ## build the Tenant operator image and load it into both minikub
 
 test-operator: ## Tenant operator acceptance tests (needs make argocd operator-image, and the repo pushed)
 	./tests/operator-tests.sh
+
+test-challenges: ## one test per brief challenge (RBAC, images, privileged, isolation, labels)
+	./tests/challenge-tests.sh
+
+verify:     ## everything: lint + every test suite
+	$(MAKE) lint test test-netpol test-policy test-challenges test-gitops test-operator
 
 lint:
 	shellcheck scripts/*.sh tests/*.sh
