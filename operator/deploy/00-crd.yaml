@@ -1,0 +1,58 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: tenants.platform.example.com
+spec:
+  group: platform.example.com
+  scope: Cluster                 # a Tenant creates a Namespace, so it is cluster-scoped: only platform admins can write it
+  names: {kind: Tenant, listKind: TenantList, plural: tenants, singular: tenant, shortNames: [tnt]}
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources: {status: {}}
+      additionalPrinterColumns:
+        - {name: Team, type: string, jsonPath: .spec.team}
+        - {name: Namespace, type: string, jsonPath: .status.namespace}
+        - {name: Phase, type: string, jsonPath: .status.phase}
+        - {name: Ready, type: string, jsonPath: '.status.conditions[?(@.type=="Ready")].status'}
+        - {name: Age, type: date, jsonPath: .metadata.creationTimestamp}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [team, costCenter, quotaCPU, quotaMemory, members]
+              properties:
+                team:
+                  type: string
+                  description: Short team id; namespace becomes team-<team>-<costCenter>.
+                  pattern: '^[a-z0-9]([-a-z0-9]{0,8}[a-z0-9])?$'
+                costCenter:
+                  type: string
+                  pattern: '^[a-z0-9]([-a-z0-9]{0,18}[a-z0-9])?$'
+                quotaCPU:
+                  type: string
+                  description: Total CPU requests and limits for the namespace (e.g. "4" or "500m").
+                  pattern: '^[0-9]+(\.[0-9]+)?m?$'
+                quotaMemory:
+                  type: string
+                  description: Total memory requests and limits (e.g. 8Gi).
+                  pattern: '^[0-9]+(Mi|Gi|Ti)$'
+                maxPods: {type: integer, minimum: 1, maximum: 200, default: 20}
+                members:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: {type: string, pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'}
+                  description: Kubernetes user names (certificate CN) that get the tenant-developer Role.
+                deletionPolicy:
+                  type: string
+                  enum: [Delete, Retain]
+                  default: Delete
+                  description: What happens to the namespace when the Tenant is deleted.
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

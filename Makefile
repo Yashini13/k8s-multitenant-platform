@@ -1,4 +1,4 @@
-.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets kyverno policies test-policy argocd argocd-password argocd-ui test-gitops
+.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets kyverno policies test-policy argocd argocd-password argocd-ui test-gitops operator-image test-operator verify
 
 cluster:    ## start minikube (2 nodes, Calico)
 	./scripts/00-start-minikube.sh
@@ -52,10 +52,17 @@ argocd-ui:  ## UI at https://localhost:8080 (self-signed cert)
 test-gitops: ## GitOps acceptance tests (needs make argocd)
 	./tests/gitops-tests.sh
 
+operator-image: ## build the Tenant operator image and load it into both minikube nodes (no registry)
+	docker build -t tenant-operator:0.1.0 operator/
+	minikube -p mt-platform image load tenant-operator:0.1.0
+
+test-operator: ## Tenant operator acceptance tests (needs make argocd operator-image, and the repo pushed)
+	./tests/operator-tests.sh
+
 lint:
 	shellcheck scripts/*.sh tests/*.sh
 	kubeconform -strict -summary bootstrap rbac apps netpol
-	kubeconform -strict -summary -ignore-missing-schemas argocd/projects argocd/applications argocd/root-app.yaml policies
+	kubeconform -strict -summary -ignore-missing-schemas argocd/projects argocd/applications argocd/root-app.yaml policies operator/deploy tenants
 
 clean:
 	minikube delete -p mt-platform

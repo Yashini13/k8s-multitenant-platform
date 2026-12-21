@@ -1,0 +1,42 @@
+# Namespace + ServiceAccount + least-privilege ClusterRole for the operator itself.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tenant-operator
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: tenant-operator, namespace: tenant-operator}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: tenant-operator}
+rules:
+  # its own API
+  - {apiGroups: [platform.example.com], resources: [tenants], verbs: [get, list, watch, patch, update]}
+  - {apiGroups: [platform.example.com], resources: [tenants/status], verbs: [get, patch, update]}
+  - {apiGroups: [platform.example.com], resources: [tenants/finalizers], verbs: [update]}
+  - {apiGroups: [""], resources: [events], verbs: [create, patch]}
+  # what it creates (server-side apply = create + patch; no list/watch, no secrets, no pods)
+  - {apiGroups: [""], resources: [namespaces], verbs: [get, create, patch, delete]}
+  - {apiGroups: [""], resources: [resourcequotas, limitranges], verbs: [get, create, patch]}
+  - {apiGroups: [networking.k8s.io], resources: [networkpolicies], verbs: [get, create, patch]}
+  - {apiGroups: [rbac.authorization.k8s.io], resources: [roles, rolebindings], verbs: [get, create, patch]}
+  # Kubernetes forbids creating a Role that grants more than you hold (escalation prevention), so the
+  # operator must itself hold the tenant-developer rules (kept in sync with TENANT_RULES in operator.py).
+  # Chosen over the "escalate"/"bind" verbs, which would let it mint ANY Role. No delete on deployments, no secrets.
+  - {apiGroups: [apps], resources: [deployments, replicasets, statefulsets], verbs: [get, list, watch, create, update, patch]}
+  - {apiGroups: [""], resources: [services, configmaps, serviceaccounts], verbs: [get, list, watch, create, update, patch]}
+  - {apiGroups: [""], resources: [pods], verbs: [get, list, watch, delete]}
+  - {apiGroups: [""], resources: [pods/log], verbs: [get, list, watch]}
+  - {apiGroups: [batch], resources: [jobs, cronjobs], verbs: [get, list, watch, create, update, patch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: tenant-operator}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: tenant-operator}
+subjects: [{kind: ServiceAccount, name: tenant-operator, namespace: tenant-operator}]

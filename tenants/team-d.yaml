@@ -1,0 +1,11 @@
+# Onboarding team D = this file. The operator creates namespace team-d-analytics with quota, limits,
+# RBAC for the members and default-deny network policies.
+apiVersion: platform.example.com/v1alpha1
+kind: Tenant
+metadata: {name: team-d}
+spec:
+  team: d
+  costCenter: analytics
+  quotaCPU: "2"
+  quotaMemory: 4Gi
+  members: [dave]

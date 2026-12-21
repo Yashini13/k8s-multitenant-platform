@@ -1,0 +1,18 @@
+# Tenant objects: onboarding a team = one YAML here (wave 5: after the CRD and the operator)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-tenants
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Yashini13/k8s-multitenant-platform.git
+    targetRevision: main
+    path: tenants
+  destination: {server: https://kubernetes.default.svc, namespace: default}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=false, SkipDryRunOnMissingResource=true]

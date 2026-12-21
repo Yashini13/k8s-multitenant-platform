@@ -1,0 +1,25 @@
+# The image is built into minikube by `make operator-image` (no registry): imagePullPolicy Never.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tenant-operator, namespace: tenant-operator, labels: {app: tenant-operator}}
+spec:
+  replicas: 1                    # kopf --standalone: exactly one active instance
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: tenant-operator}}
+  template:
+    metadata: {labels: {app: tenant-operator}}
+    spec:
+      serviceAccountName: tenant-operator
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: operator
+          image: tenant-operator:0.1.0
+          imagePullPolicy: Never
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          ports: [{containerPort: 8080, name: health}]
+          livenessProbe: {httpGet: {path: /healthz, port: health}, initialDelaySeconds: 15, periodSeconds: 20}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
