@@ -1,0 +1,64 @@
+# Cluster-wide permissions, kept deliberately narrow.
+# Each team may "get" only its own Namespace object (resourceNames pins it).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: team-a-namespace-get}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [team-a-backend]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: team-b-namespace-get}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [team-b-frontend]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: team-c-namespace-get}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [team-c-data]
+    verbs: [get]
+---
+# For the platform team: read-only visibility across the cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: platform-viewer}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, nodes, resourcequotas, limitranges]
+    verbs: [get, list, watch]
+  - apiGroups: ["networking.k8s.io"]
+    resources: [networkpolicies]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: team-a-namespace-get}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: team-a-namespace-get}
+subjects: [{kind: Group, name: team-a, apiGroup: rbac.authorization.k8s.io}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: team-b-namespace-get}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: team-b-namespace-get}
+subjects: [{kind: Group, name: team-b, apiGroup: rbac.authorization.k8s.io}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: team-c-namespace-get}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: team-c-namespace-get}
+subjects: [{kind: Group, name: team-c, apiGroup: rbac.authorization.k8s.io}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: platform-viewer}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: platform-viewer}
+subjects: [{kind: Group, name: platform-team, apiGroup: rbac.authorization.k8s.io}]
