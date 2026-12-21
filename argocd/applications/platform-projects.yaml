@@ -1,0 +1,18 @@
+# AppProjects, owned by the platform (wave -2: before any app that uses them)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-projects
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Yashini13/k8s-multitenant-platform.git
+    targetRevision: main
+    path: argocd/projects
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=false]

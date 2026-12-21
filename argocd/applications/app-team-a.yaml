@@ -1,0 +1,18 @@
+# Team A workloads: watches apps/team-a/ only
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-team-a
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: team-a
+  source:
+    repoURL: https://github.com/Yashini13/k8s-multitenant-platform.git
+    targetRevision: main
+    path: apps/team-a
+  destination: {server: https://kubernetes.default.svc, namespace: team-a-backend}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=false]

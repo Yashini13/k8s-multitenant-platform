@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2001  # sed is used on purpose to indent multi-line output
 # Admission policy tests (server-side dry-run, so nothing is created except the label test).
 # Prereq: make kyverno policies
 set -uo pipefail

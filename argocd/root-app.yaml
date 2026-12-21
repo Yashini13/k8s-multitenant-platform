@@ -1,0 +1,15 @@
+# App-of-apps. Applied once by scripts/install-argocd.sh; afterwards everything under argocd/applications/ is Git-driven.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Yashini13/k8s-multitenant-platform.git
+    targetRevision: main
+    path: argocd/applications
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

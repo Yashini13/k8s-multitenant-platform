@@ -2,6 +2,9 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: team-a-backend
+  annotations:
+    # Argo CD must never delete a tenant namespace, even if the manifest leaves Git or the app is deleted.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     team: a
     cost-center: backend
@@ -14,6 +17,9 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: team-b-frontend
+  annotations:
+    # Argo CD must never delete a tenant namespace, even if the manifest leaves Git or the app is deleted.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     team: b
     cost-center: frontend
@@ -26,6 +32,9 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: team-c-data
+  annotations:
+    # Argo CD must never delete a tenant namespace, even if the manifest leaves Git or the app is deleted.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     team: c
     cost-center: data

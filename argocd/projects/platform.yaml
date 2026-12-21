@@ -1,0 +1,17 @@
+# Platform-owned guardrails: any namespace, any cluster-scoped kind. Only platform admins can use this project
+# (argocd-rbac-cm gives teams no access to it).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Platform guardrails (namespaces, quotas, RBAC, NetworkPolicies, Kyverno policies) and the app-of-apps
+  sourceRepos:
+    - https://github.com/Yashini13/k8s-multitenant-platform.git
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: "*"}
+  clusterResourceWhitelist:
+    - {group: "*", kind: "*"}
+  namespaceResourceWhitelist:
+    - {group: "*", kind: "*"}

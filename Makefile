@@ -1,4 +1,4 @@
-.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets kyverno policies test-policy
+.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets kyverno policies test-policy argocd argocd-password argocd-ui test-gitops
 
 cluster:    ## start minikube (2 nodes, Calico)
 	./scripts/00-start-minikube.sh
@@ -40,9 +40,22 @@ policies:   ## apply admission policies
 test-policy: ## admission policy tests
 	./tests/policy-tests.sh
 
+argocd:     ## install Argo CD (pinned) + hand the cluster to GitOps (push to GitHub first!)
+	./scripts/install-argocd.sh
+
+argocd-password: ## print the initial admin password (account passwords: users/argocd/*.password)
+	@kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+
+argocd-ui:  ## UI at https://localhost:8080 (self-signed cert)
+	kubectl -n argocd port-forward svc/argocd-server 8080:443
+
+test-gitops: ## GitOps acceptance tests (needs make argocd)
+	./tests/gitops-tests.sh
+
 lint:
 	shellcheck scripts/*.sh tests/*.sh
 	kubeconform -strict -summary bootstrap rbac apps netpol
+	kubeconform -strict -summary -ignore-missing-schemas argocd/projects argocd/applications argocd/root-app.yaml policies
 
 clean:
 	minikube delete -p mt-platform

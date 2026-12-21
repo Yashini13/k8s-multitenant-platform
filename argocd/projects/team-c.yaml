@@ -1,0 +1,28 @@
+# Team c may deploy ONLY namespaced app resources into team-c-data, from this repo.
+# Teams cannot weaken guardrails through GitOps: no cluster-scoped kinds, and
+# NetworkPolicy/ResourceQuota/LimitRange/Role/RoleBinding are explicitly blacklisted.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-c
+  namespace: argocd
+spec:
+  description: Team c apps (team-c-data only)
+  sourceRepos:
+    - https://github.com/Yashini13/k8s-multitenant-platform.git
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: team-c-data}
+  clusterResourceWhitelist: []        # no cluster-scoped kinds at all (Namespace, ClusterRole, ...)
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {kind: Service}
+    - {kind: ConfigMap}
+    - {group: batch, kind: CronJob}
+    - {group: batch, kind: Job}
+    - {kind: PersistentVolumeClaim}
+  namespaceResourceBlacklist:         # belt and braces: the guardrails are platform-owned
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {kind: ResourceQuota}
+    - {kind: LimitRange}
+    - {group: rbac.authorization.k8s.io, kind: Role}
+    - {group: rbac.authorization.k8s.io, kind: RoleBinding}

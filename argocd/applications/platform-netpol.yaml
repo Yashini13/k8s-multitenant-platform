@@ -1,0 +1,18 @@
+# Default-deny + allow NetworkPolicies (wave 2)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-netpol
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Yashini13/k8s-multitenant-platform.git
+    targetRevision: main
+    path: netpol
+  destination: {server: https://kubernetes.default.svc, namespace: default}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=false]

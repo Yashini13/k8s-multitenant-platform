@@ -1,0 +1,25 @@
+# Team a may deploy ONLY namespaced app resources into team-a-backend, from this repo.
+# Teams cannot weaken guardrails through GitOps: no cluster-scoped kinds, and
+# NetworkPolicy/ResourceQuota/LimitRange/Role/RoleBinding are explicitly blacklisted.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-a
+  namespace: argocd
+spec:
+  description: Team a apps (team-a-backend only)
+  sourceRepos:
+    - https://github.com/Yashini13/k8s-multitenant-platform.git
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: team-a-backend}
+  clusterResourceWhitelist: []        # no cluster-scoped kinds at all (Namespace, ClusterRole, ...)
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {kind: Service}
+    - {kind: ConfigMap}
+  namespaceResourceBlacklist:         # belt and braces: the guardrails are platform-owned
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {kind: ResourceQuota}
+    - {kind: LimitRange}
+    - {group: rbac.authorization.k8s.io, kind: Role}
+    - {group: rbac.authorization.k8s.io, kind: RoleBinding}

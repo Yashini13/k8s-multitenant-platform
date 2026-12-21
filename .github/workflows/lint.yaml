@@ -11,3 +11,5 @@ jobs:
         run: |
           curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
           ./kubeconform -strict -summary bootstrap rbac apps netpol
+          # Argo CD / Kyverno CRD schemas are not in the default catalogue
+          ./kubeconform -strict -summary -ignore-missing-schemas argocd/projects argocd/applications argocd/root-app.yaml policies
