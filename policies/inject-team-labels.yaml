@@ -1,0 +1,34 @@
+# MUTATING: copy team / cost-center from the Namespace onto workloads and their pods,
+# and stamp managed-by. "+(key)" only adds a label if the developer did not set it.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: inject-team-labels
+spec:
+  rules:
+    - name: add-labels-from-namespace
+      match:
+        any:
+          - resources:
+              kinds: [Deployment, StatefulSet, DaemonSet]
+              namespaceSelector:
+                matchExpressions: [{key: team, operator: Exists}]
+      context:
+        - name: nslabels
+          apiCall:
+            urlPath: "/api/v1/namespaces/{{request.namespace}}"
+            jmesPath: "metadata.labels"
+      mutate:
+        patchStrategicMerge:
+          metadata:
+            labels:
+              +(team): '{{ nslabels.team }}'
+              +(cost-center): '{{ nslabels."cost-center" }}'
+              +(app.kubernetes.io/managed-by): platform
+          spec:
+            template:
+              metadata:
+                labels:
+                  +(team): '{{ nslabels.team }}'
+                  +(cost-center): '{{ nslabels."cost-center" }}'
+                  +(app.kubernetes.io/managed-by): platform

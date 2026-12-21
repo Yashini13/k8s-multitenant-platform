@@ -1,0 +1,28 @@
+# VALIDATING: only images from the approved list may run in team namespaces.
+# Edit the allowlist below to match your registry (e.g. ghcr.io/<org>/* or <acct>.dkr.ecr.<region>.amazonaws.com/*).
+# Both "nginxinc/x" and "docker.io/nginxinc/x" spellings are listed because image names are not always normalised.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-approved-images
+  annotations:
+    policies.kyverno.io/title: Only approved container images
+spec:
+  background: false
+  rules:
+    - name: approved-registries
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions: [{key: team, operator: Exists}]
+      validate:
+        failureAction: Enforce
+        message: "Image not approved (policy require-approved-images). Allowed: nginxinc/*, curlimages/*."
+        pattern:
+          spec:
+            =(initContainers):
+              - image: "nginxinc/* | docker.io/nginxinc/* | curlimages/* | docker.io/curlimages/*"
+            containers:
+              - image: "nginxinc/* | docker.io/nginxinc/* | curlimages/* | docker.io/curlimages/*"

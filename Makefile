@@ -1,4 +1,4 @@
-.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets
+.PHONY: cluster bootstrap users test lint clean apps netpol test-netpol sealed-secrets kyverno policies test-policy
 
 cluster:    ## start minikube (2 nodes, Calico)
 	./scripts/00-start-minikube.sh
@@ -27,6 +27,16 @@ test-netpol: ## network isolation tests
 
 sealed-secrets: ## install Sealed Secrets controller
 	./scripts/install-sealed-secrets.sh
+
+kyverno:    ## install Kyverno
+	./scripts/install-kyverno.sh
+
+policies:   ## apply admission policies
+	kubectl apply -f policies/
+	kubectl get clusterpolicy
+
+test-policy: ## admission policy tests
+	./tests/policy-tests.sh
 
 lint:
 	shellcheck scripts/*.sh tests/*.sh

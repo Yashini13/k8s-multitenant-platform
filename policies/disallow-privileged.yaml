@@ -1,0 +1,44 @@
+# VALIDATING: block privileged containers and host namespace/path access.
+# Defense in depth: Pod Security Admission (restricted) already blocks most of this.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged
+spec:
+  background: false
+  rules:
+    - name: no-privileged-containers
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions: [{key: team, operator: Exists}]
+      validate:
+        failureAction: Enforce
+        message: "Privileged containers are not allowed (policy disallow-privileged)."
+        pattern:
+          spec:
+            =(initContainers):
+              - =(securityContext):
+                  =(privileged): "false"
+            containers:
+              - =(securityContext):
+                  =(privileged): "false"
+    - name: no-host-namespaces-or-paths
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions: [{key: team, operator: Exists}]
+      validate:
+        failureAction: Enforce
+        message: "hostNetwork/hostPID/hostIPC/hostPath are not allowed (policy disallow-privileged)."
+        pattern:
+          spec:
+            =(hostNetwork): "false"
+            =(hostPID): "false"
+            =(hostIPC): "false"
+            =(volumes):
+              - X(hostPath): "null"
