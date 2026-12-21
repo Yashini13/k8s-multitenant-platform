@@ -32,7 +32,7 @@ rules:
   - {apiGroups: [apps], resources: [deployments, replicasets, statefulsets], verbs: [get, list, watch, create, update, patch]}
   - {apiGroups: [""], resources: [services, configmaps, serviceaccounts], verbs: [get, list, watch, create, update, patch]}
   - {apiGroups: [""], resources: [pods], verbs: [get, list, watch, delete]}
-  - {apiGroups: [""], resources: [pods/log], verbs: [get, list, watch]}
+  - {apiGroups: [""], resources: [pods/log, events], verbs: [get, list, watch]}
   - {apiGroups: [batch], resources: [jobs, cronjobs], verbs: [get, list, watch, create, update, patch]}
 ---
 apiVersion: rbac.authorization.k8s.io/v1

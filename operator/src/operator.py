@@ -8,6 +8,8 @@ Safety rules: it only ever touches a namespace carrying its own ownership label 
 team-a-backend & co), and deleting a Tenant removes the namespace only when spec.deletionPolicy=Delete.
 """
 import datetime
+import json
+
 import kopf
 from kubernetes import client, config, dynamic
 
@@ -103,6 +105,17 @@ def set_status(patch, status, reason, message, generation, ns=None):
         patch.status["namespace"] = ns
 
 
+def api_message(e):
+    """The API server's own message instead of a 40-line HTTP trace."""
+    body = getattr(e, "body", None)
+    if body:
+        try:
+            return json.loads(body).get("message", str(e))[:300]
+        except ValueError:
+            pass
+    return str(e)[:300]
+
+
 def reconcile_tenant(name, uid, spec, generation, patch, logger):
     ns = namespace_name(spec)
     c = dyn()
@@ -140,8 +153,9 @@ def reconcile(name, uid, spec, meta, patch, logger, **_):
     except kopf.PermanentError:
         raise
     except Exception as e:  # noqa: BLE001  retry with backoff, surface the reason in status
-        set_status(patch, "False", "ReconcileError", str(e)[:300], meta.get("generation", 0))
-        raise kopf.TemporaryError(str(e), delay=20)
+        msg = api_message(e)
+        set_status(patch, "False", "ReconcileError", msg, meta.get("generation", 0))
+        raise kopf.TemporaryError(msg, delay=20)
 
 
 @kopf.on.delete(GROUP, "v1alpha1", "tenants")
