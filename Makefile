@@ -33,6 +33,8 @@ kyverno:    ## install Kyverno
 
 policies:   ## apply admission policies
 	kubectl apply -f policies/
+	kubectl wait --for=condition=Ready clusterpolicy --all --timeout=120s
+	@sleep 5   # let the admission webhooks register
 	kubectl get clusterpolicy
 
 test-policy: ## admission policy tests
