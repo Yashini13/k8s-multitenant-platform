@@ -53,8 +53,8 @@ test-gitops: ## GitOps acceptance tests (needs make argocd)
 	./tests/gitops-tests.sh
 
 operator-image: ## build the Tenant operator image and load it into both minikube nodes (no registry)
-	docker build -t tenant-operator:0.1.2 operator/
-	minikube -p mt-platform image load tenant-operator:0.1.2
+	docker build -t tenant-operator:0.1.3 operator/
+	minikube -p mt-platform image load tenant-operator:0.1.3
 
 test-operator: ## Tenant operator acceptance tests (needs make argocd operator-image, and the repo pushed)
 	./tests/operator-tests.sh

@@ -133,11 +133,12 @@ def reconcile_tenant(name, uid, spec, generation, patch, logger):
         pass
     for obj in desired(name, uid, spec):
         res = c.resources.get(api_version=obj["apiVersion"], kind=obj["kind"])
-        obj["metadata"].setdefault("ownerReferences", [{
-            "apiVersion": f"{GROUP}/v1alpha1", "kind": "Tenant", "name": name, "uid": uid,
-            "controller": True, "blockOwnerDeletion": True}] if obj["kind"] == "Namespace" else [])
-        if not obj["metadata"]["ownerReferences"]:
-            del obj["metadata"]["ownerReferences"]
+        # Garbage collection deletes owned objects when the Tenant goes away, so the ownerReference is only
+        # set for deletionPolicy=Delete. With Retain it is omitted (server-side apply also drops an old one).
+        if obj["kind"] == "Namespace" and spec.get("deletionPolicy", "Delete") == "Delete":
+            obj["metadata"]["ownerReferences"] = [{
+                "apiVersion": f"{GROUP}/v1alpha1", "kind": "Tenant", "name": name, "uid": uid,
+                "controller": True, "blockOwnerDeletion": True}]
         res.server_side_apply(body=obj, name=obj["metadata"]["name"], namespace=obj["metadata"].get("namespace"),
                               field_manager=FIELD_MANAGER, force_conflicts=True)
     set_status(patch, "True", "Reconciled", f"namespace {ns} and guardrails are in place", generation, ns)

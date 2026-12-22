@@ -68,7 +68,19 @@ can no  alice team-a create tenants ""
 can no  dave "" create tenants ""
 
 echo "4. Existing guardrails apply to the new namespace"
-out=$(kubectl run policy-probe -n $NS --image=docker.io/library/nginx:1.27 --dry-run=server --restart=Never 2>&1)
+out=$(cat <<'YAML' | kubectl create -n team-d-analytics --dry-run=server -f - 2>&1
+apiVersion: v1
+kind: Pod
+metadata: {name: policy-probe}
+spec:
+  automountServiceAccountToken: false
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: c
+      image: docker.io/nginx
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+YAML
+)
 grep -q "require-approved-images\|not approved\|denied" <<<"$out" && ok "unapproved image rejected by Kyverno in $NS" || bad "unapproved image was not rejected" "$out"
 cat <<'YAML' | kubectl apply -n team-d-analytics -f - >/dev/null 2>&1
 apiVersion: v1
